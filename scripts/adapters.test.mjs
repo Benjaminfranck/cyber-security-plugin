@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse as parseOpengrep } from './adapters/opengrep.mjs';
 import { parse as parseGitleaks } from './adapters/gitleaks.mjs';
+import { parse as parseOsv } from './adapters/osv.mjs';
+import { parse as parseTrivy } from './adapters/trivy.mjs';
 
 const ctx = { runId: 'RUN-1' };
 
@@ -27,4 +29,26 @@ test('gitleaks adapter: SARIF → secrets finding with masked secret', () => {
   assert.equal(fs[0].cwe, 'CWE-798');
   assert.ok(/AKIA\*+/.test(fs[0].evidence.secretMasked));
   assert.ok(!JSON.stringify(fs[0]).includes('FODNN7EXAMPLE')); // raw secret never stored
+});
+
+test('osv adapter: SARIF → deps finding carrying CVE', () => {
+  const sarif = { runs: [{ tool: { driver: { name: 'osv-scanner', rules: [
+    { id: 'CVE-2024-1234', properties: { 'security-severity': '9.8' }, help: { text: 'Upgrade lodash.' } }
+  ] } }, results: [{ ruleId: 'CVE-2024-1234', message: { text: 'Vulnerable lodash' }, level: 'error',
+    locations: [{ physicalLocation: { artifactLocation: { uri: 'package-lock.json' }, region: { startLine: 1 } } }] }] }] };
+  const fs = parseOsv(JSON.stringify(sarif), { runId: 'RUN-1' });
+  assert.equal(fs[0].category, 'deps');
+  assert.equal(fs[0].cve, 'CVE-2024-1234');
+  assert.equal(fs[0].cwe, 'CWE-1395');
+  assert.equal(fs[0].severity, 'critical');
+});
+
+test('trivy adapter: IaC misconfig → config finding', () => {
+  const sarif = { runs: [{ tool: { driver: { name: 'trivy', rules: [
+    { id: 'AVD-AWS-0089', name: 'S3 bucket public', properties: { 'security-severity': '7.5', tags: ['external/cwe/cwe-16'] } }
+  ] } }, results: [{ ruleId: 'AVD-AWS-0089', message: { text: 'Public S3 bucket' }, level: 'error',
+    locations: [{ physicalLocation: { artifactLocation: { uri: 'main.tf' }, region: { startLine: 5 } } }] }] }] };
+  const fs = parseTrivy(JSON.stringify(sarif), { runId: 'RUN-1' });
+  assert.equal(fs[0].category, 'config');
+  assert.equal(fs[0].location.file, 'main.tf');
 });
