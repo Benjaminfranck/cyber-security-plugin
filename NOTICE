@@ -1,0 +1,8 @@
+This plugin (the "Software") is licensed under the MIT License — see LICENSE.
+
+Third-party scanners
+--------------------
+The Software orchestrates third-party open-source scanners (Opengrep, gitleaks,
+TruffleHog, OSV-Scanner, Trivy, nuclei, testssl.sh) which it downloads at runtime
+into the plugin's own data directory. It does not redistribute them; each is
+governed by its own license (LGPL-2.1 / MIT / AGPL-3.0 / Apache-2.0).

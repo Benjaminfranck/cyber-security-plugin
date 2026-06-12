@@ -99,4 +99,4 @@ Four phases, each spec → plan → test-driven implementation → review → me
 
 ## License
 
-[MIT](LICENSE). Built by Benjamin Franck, 2026.
+[MIT](LICENSE). Built by Benjamin Franck, 2026. Third-party scanner licenses: see [NOTICE](NOTICE).
