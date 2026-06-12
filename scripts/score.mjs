@@ -42,12 +42,27 @@ export function bucket(p) {
   return 'P3';
 }
 
+// NHI identities that are old (created long ago) or idle (unused) are higher risk.
+export function stalenessMultiplier(nhi) {
+  if (!nhi) return 1.0;
+  const age = Number(nhi.ageDays) || 0;
+  const idle = Number(nhi.lastUsedDays) || 0;
+  let m = 1.0;
+  if (age >= 365 || idle >= 180) m += 0.3;       // long-lived / long-idle
+  if (age >= 90 || idle >= 30) m += 0.2;          // moderately stale
+  return Math.min(1.5, m);
+}
+
 export function scoreFinding(f) {
   const scores = { ...(f.scores ?? {}) };
   // Carry severity/exposure/attackerControlled into the scoring input.
   const input = { ...scores, severity: f.severity, exposure: scores.exposure, attackerControlled: f.attackerControlled ?? scores.attackerControlled };
   scores.priority = computePriority(input);
   scores.bucket = bucket(scores.priority);
+  if ((f.category === 'nhi' || f.category === 'agent-identity') && f.nhi) {
+    scores.priority = Math.min(10, Math.round(scores.priority * stalenessMultiplier(f.nhi) * 10) / 10);
+    scores.bucket = bucket(scores.priority);
+  }
   return { ...f, scores };
 }
 
