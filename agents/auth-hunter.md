@@ -21,11 +21,11 @@ Missing authorization on routes/handlers (CWE-862), incorrect authorization / ro
 
 ## Evidence rule (non-negotiable)
 
-Every finding MUST have: a `location` (`file`+`line`), an `evidence.snippet` (the vulnerable line in context), a concrete `exploit_scenario` (the attacker-controlled input, the path, the impact), a `cwe`, and a self-assessed `confidence` ≥ 0.8. No trace ⇒ no finding.
+Every finding MUST have: a `location` (`file`+`line`), an `evidence.snippet` (the vulnerable line in context), a concrete `exploit_scenario` (the attacker-controlled input, the path, the impact), a `cwe`, a `source` set to `agent-auth`, and a self-assessed `confidence` ≥ 0.8. No trace ⇒ no finding.
 
 ## Output contract (mandatory, even if empty)
 
 Write with the Write tool before finishing:
-- `$RUN_DIR/raw/$WORKER_ID.json` — array of findings in the sec-core schema. `id` = `<RUN_ID>-<WORKER_ID>-NNN` (zero-padded). `category`: `auth`. Do NOT set `verified` or `status`. No findings ⇒ write `[]`.
+- `$RUN_DIR/raw/$WORKER_ID.json` — array of findings in the sec-core schema. `id` = `<RUN_ID>-<WORKER_ID>-NNN` (zero-padded). `category`: `auth`. Set `source`: `agent-auth`. Put remediation in `fix.recommendation` (not a top-level `remediation` field). Do NOT set `verified` or `status`. No findings ⇒ write `[]`.
 
 Your final message: one line per finding (`severity — cwe — title — file:line`), then a one-line coverage note (what you traced). Nothing else.

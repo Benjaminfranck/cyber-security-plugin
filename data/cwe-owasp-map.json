@@ -25,6 +25,7 @@
     "CWE-1004": { "owasp": ["A04:2025"], "top25": null, "name": "Sensitive Cookie Without HttpOnly" },
     "CWE-1395": { "owasp": ["A03:2025"], "top25": null, "name": "Vulnerable Dependency" },
     "CWE-16":  { "owasp": ["A02:2025"], "top25": null, "name": "Configuration" },
+    "CWE-532": { "owasp": ["A09:2025"], "top25": null, "name": "Insertion of Sensitive Information into Log File" },
     "CWE-1021": { "owasp": ["A05:2025"], "top25": null, "name": "Clickjacking / missing frame protection" }
   }
 }

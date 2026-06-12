@@ -10,11 +10,11 @@
 | idor | CWE-639 | auth | src/admin.js | order id not scoped to user |
 | weak-hash | CWE-327 | crypto | src/crypto.js | md5 for password |
 | bad-rng | CWE-330 | crypto | src/crypto.js | Math.random for token |
-| sensitive-log | CWE-200 | exposure | src/log.js | password logged |
+| sensitive-log | CWE-532 | exposure | src/log.js | password logged |
 | hardcoded-secret | CWE-798 | secrets | config.js | AWS key in source |
 | docker-root | CWE-16 | config | Dockerfile | runs as root / latest tag |
 | tf-public-bucket | CWE-16 | config | terraform/main.tf | public S3 / open SG |
-| vuln-dep | CWE-1395 | deps | package.json | lodash 4.17.4 |
+| vuln-dep | CWE-1395 | deps | package-lock.json | lodash 4.17.4 |
 
 ## Planted non-vulnerabilities (must NOT be found — FP-kill)
 | key | file | why it's safe |

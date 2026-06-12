@@ -20,10 +20,10 @@ If config is NOT_CONFIGURED: stop and suggest `/sec:init`. (Exception: run with 
 ## 2. Run scanners (deterministic, parallel Bash)
 
 For each applicable tool (skip those whose binary failed; record in coverage.skipped). Run to a temp file, then normalize:
-- **opengrep:** `"$BIN/opengrep" scan --sarif -o $RUN_DIR/raw/opengrep.sarif <scope>` → `node ${CLAUDE_PLUGIN_ROOT}/scripts/run-scanner.mjs opengrep $RUN_DIR/raw/opengrep.sarif $RUN_DIR $RUN_ID`
-- **gitleaks:** (only on a full run or `secrets` category) `"$BIN/gitleaks" detect --no-git -f sarif -r $RUN_DIR/raw/gitleaks.sarif <scope>` → `run-scanner.mjs gitleaks ...`
-- **trivy config:** (if IaC/Docker detected) `"$BIN/trivy" config --format sarif -o $RUN_DIR/raw/trivy.sarif .` → `run-scanner.mjs trivy ...`
-- **osv-scanner:** (deps; usually via /sec:deps, included on a full run) `"$BIN/osv-scanner" --format sarif -o $RUN_DIR/raw/osv.sarif .` → `run-scanner.mjs osv ...`
+- **opengrep:** `"$BIN/opengrep" scan --config auto --sarif -o $RUN_DIR/raw/opengrep.sarif <scope>` → `node ${CLAUDE_PLUGIN_ROOT}/scripts/run-scanner.mjs opengrep $RUN_DIR/raw/opengrep.sarif $RUN_DIR $RUN_ID`. (opengrep needs a ruleset; `--config auto` pulls the registry pack and requires network — if it fails (offline / TLS-intercepted network), that's a coverage gap, and the category hunters remain the primary detector for code-level flaws. A bundled offline ruleset is a Phase-2 follow-up.)
+- **gitleaks:** (only on a full run or `secrets` category) `"$BIN/gitleaks" detect --no-git -f sarif -r $RUN_DIR/raw/gitleaks.sarif <scope>` → `run-scanner.mjs gitleaks ...` (exits non-zero when secrets are found — expected)
+- **trivy config:** (if IaC/Docker detected) `"$BIN/trivy" config --cache-dir ${CLAUDE_PLUGIN_DATA}/cache --format sarif -o $RUN_DIR/raw/trivy.sarif .` → `run-scanner.mjs trivy ...`
+- **osv-scanner:** (deps; usually via /sec:deps, included on a full run) `"$BIN/osv-scanner" scan source --format sarif --output $RUN_DIR/raw/osv.sarif -r .` → `run-scanner.mjs osv ...` (v2 needs the `scan source` subcommand + `--output`; a committed lockfile is required)
 Each `run-scanner.mjs` call writes `raw/<tool>.json`. A non-zero scanner exit with no output = coverage gap, not a stop.
 
 ## 3. Dispatch hunters — ALL in ONE message (parallel)

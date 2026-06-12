@@ -7,9 +7,15 @@ export function parseGroundTruth(vulnsMdPath) {
   const md = readFileSync(vulnsMdPath, 'utf8');
   const rows = (section) => {
     const start = md.indexOf(section);
-    const slice = md.slice(start);
-    return slice.split('\n').filter(l => l.startsWith('|') && !/^\|\s*-+/.test(l) && !/\bkey\b/.test(l))
-      .map(l => l.split('|').map(c => c.trim()).filter(Boolean));
+    if (start === -1) return [];
+    // Bound the slice to this section only: stop at the next "## " header.
+    const after = md.slice(start + section.length);
+    const end = after.indexOf('\n## ');
+    const slice = end === -1 ? after : after.slice(0, end);
+    return slice.split('\n')
+      .filter(l => l.startsWith('|') && !/^\|\s*-+/.test(l))      // table rows, not the separator
+      .map(l => l.split('|').map(c => c.trim()).filter(Boolean))
+      .filter(c => c[0] !== 'key');                               // drop the column-header row only (exact match, not substring)
   };
   const vulns = rows('## Planted vulnerabilities').map(c => ({ key: c[0], cwe: c[1], category: c[2], file: c[3] }));
   const nonVulns = rows('## Planted non-vulnerabilities').map(c => ({ key: c[0], file: c[1] }));
