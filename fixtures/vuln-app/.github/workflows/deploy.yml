@@ -1,0 +1,10 @@
+name: deploy
+on: [push]
+permissions: write-all          # PLANTED NHI VULN: over-privileged CI token (NHI5)
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh
+        env:
+          AWS_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE"   # PLANTED NHI VULN: hardcoded long-lived key (NHI2/NHI7)

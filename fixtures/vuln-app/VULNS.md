@@ -33,3 +33,13 @@
 | client-check-with-server | src/safe.js | server-side check present |
 | benign-log | src/safe.js | non-PII log |
 | test-fixture-secret | test/fixtures.js | test fixture (excluded) |
+
+## Planted NHI vulnerabilities (must be found by /sec:nhi and /sec:agents)
+| key | cwe | category | file | nhi-code | note |
+|---|---|---|---|---|---|
+| iam-wildcard | CWE-272 | nhi | terraform/main.tf | NHI5 | Action:* Resource:* |
+| static-access-key | CWE-321 | nhi | terraform/main.tf | NHI7 | aws_iam_access_key, no federation |
+| ci-write-all | CWE-272 | nhi | .github/workflows/deploy.yml | NHI5 | permissions: write-all |
+| ci-hardcoded-key | CWE-798 | nhi | .github/workflows/deploy.yml | NHI2 | hardcoded AWS key in CI env |
+| mcp-standing-cred | CWE-798 | agent-identity | .mcp.json | NHI2 | long-lived token in MCP config |
+| mcp-destructive-autoapprove | CWE-862 | agent-identity | .mcp.json | NHI5 | destructive tools auto-approved, no HITL |
