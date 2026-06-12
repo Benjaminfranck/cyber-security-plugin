@@ -2,7 +2,7 @@
   "name": "vuln-app",
   "version": "1.0.0",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "description": "Intentionally vulnerable Express app for sec plugin benchmark.",
   "main": "config.js",
   "dependencies": {
