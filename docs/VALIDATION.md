@@ -123,3 +123,40 @@ Some scanners are network/host-gated and degrade to *coverage gaps by design* wh
 In the measurements above, gitleaks + OSV-Scanner + the agent hunters ran for real; the SAST/IaC
 deterministic floor was environment-gated, and the agent hunters covered those classes — which is
 why fixture recall stayed complete without them.
+
+## 5. Non-Human-Identity evaluation (the `/sec:nhi` + `/sec:rotate` path)
+
+I also exercised the NHI capability against a real production Next.js + Supabase app
+(inventory + posture + ownership, all hand-verified; no app named, no secret values captured —
+only credential *names*).
+
+**`/sec:nhi` (static inventory + posture):** inventoried 19 distinct non-human identities and
+produced **4 findings — all of which I confirmed as legitimate posture issues (no false positives
+in this pass):**
+
+- **HIGH (NHI5 – over-privilege):** a single RLS-*bypassing* service-role "god" key used across
+  ~40 files, including authenticated user actions that rely on **manual tenant filters instead of
+  RLS**. Verified against the code — and it's the *systemic root cause* of the cross-tenant IDOR
+  the AppSec pass found separately. A genuinely valuable, architecture-level catch.
+- **MEDIUM (NHI2/NHI9 – sprawl/reuse):** a `.env.local.bak` duplicating ~25 production secrets in
+  plaintext next to `.env.local` (both gitignored, so not a repo leak — but real local secret
+  sprawl). Sharp catch.
+- **MEDIUM (NHI4/NHI7 – key management):** the token-encryption key is a single static key with no
+  rotation or versioning, so every stored OAuth token is permanently bound to one key. Verified in
+  the crypto module.
+- **LOW (NHI2/NHI5):** an over-provisioned management PAT present in env with no in-app usage.
+
+**Why this pass was cleaner than the AppSec hunters** (which produced two CRITICAL false positives):
+NHI posture is largely about **inventory and configuration facts** — what credentials exist, where a
+god-key is used, whether a key rotates — which is far less prone to the exploit-path over-reasoning
+that caused the earlier RLS-related false positives. Identity posture plays to the tool's strengths.
+
+**`/sec:rotate` surfaced an honest limitation.** Asked for the blast radius of rotating the
+service-role key, it reported **2 consumers** (the files that read the env var directly) — not the
+~43 files that use it via a wrapper function. Its consumer search is a literal grep of the secret's
+*name*, so it's accurate for directly-referenced secrets (env/CI/config) but **under-counts secrets
+accessed through an accessor/helper.** Roadmap: trace through wrapper functions for a true blast
+radius.
+
+**Takeaway:** on identity posture the tool was both useful and precise here — but `/sec:rotate`'s
+blast-radius needs call-graph awareness before you'd trust its number for a wrapped secret.
