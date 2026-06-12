@@ -1,0 +1,30 @@
+{
+  "version": "owasp-2025 / cwe-4.20",
+  "map": {
+    "CWE-79":  { "owasp": ["A05:2025"], "top25": 1, "name": "Cross-site Scripting" },
+    "CWE-89":  { "owasp": ["A05:2025"], "top25": 2, "name": "SQL Injection" },
+    "CWE-352": { "owasp": ["A01:2025"], "top25": 3, "name": "CSRF" },
+    "CWE-862": { "owasp": ["A01:2025"], "top25": 4, "name": "Missing Authorization" },
+    "CWE-787": { "owasp": ["A05:2025"], "top25": 5, "name": "Out-of-bounds Write" },
+    "CWE-22":  { "owasp": ["A01:2025"], "top25": 6, "name": "Path Traversal" },
+    "CWE-78":  { "owasp": ["A05:2025"], "top25": 9, "name": "OS Command Injection" },
+    "CWE-94":  { "owasp": ["A05:2025"], "top25": 10, "name": "Code Injection" },
+    "CWE-434": { "owasp": ["A05:2025"], "top25": 12, "name": "Unrestricted File Upload" },
+    "CWE-502": { "owasp": ["A08:2025"], "top25": 15, "name": "Untrusted Deserialization" },
+    "CWE-863": { "owasp": ["A01:2025"], "top25": 17, "name": "Incorrect Authorization" },
+    "CWE-20":  { "owasp": ["A05:2025"], "top25": 18, "name": "Improper Input Validation" },
+    "CWE-284": { "owasp": ["A01:2025"], "top25": 19, "name": "Improper Access Control" },
+    "CWE-200": { "owasp": ["A01:2025"], "top25": 20, "name": "Sensitive Information Exposure" },
+    "CWE-306": { "owasp": ["A07:2025"], "top25": 21, "name": "Missing Authentication" },
+    "CWE-918": { "owasp": ["A01:2025"], "top25": 22, "name": "SSRF" },
+    "CWE-77":  { "owasp": ["A05:2025"], "top25": 23, "name": "Command Injection" },
+    "CWE-639": { "owasp": ["A01:2025"], "top25": 24, "name": "Authorization Bypass (IDOR)" },
+    "CWE-798": { "owasp": ["A04:2025"], "top25": null, "name": "Hardcoded Credentials" },
+    "CWE-327": { "owasp": ["A04:2025"], "top25": null, "name": "Broken/Risky Crypto Algorithm" },
+    "CWE-330": { "owasp": ["A04:2025"], "top25": null, "name": "Insufficient Randomness" },
+    "CWE-1004": { "owasp": ["A04:2025"], "top25": null, "name": "Sensitive Cookie Without HttpOnly" },
+    "CWE-1395": { "owasp": ["A03:2025"], "top25": null, "name": "Vulnerable Dependency" },
+    "CWE-16":  { "owasp": ["A02:2025"], "top25": null, "name": "Configuration" },
+    "CWE-1021": { "owasp": ["A05:2025"], "top25": null, "name": "Clickjacking / missing frame protection" }
+  }
+}

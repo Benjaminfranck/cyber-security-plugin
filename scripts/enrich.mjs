@@ -1,0 +1,80 @@
+// Enrichment: CWE→OWASP/top25 (bundled table) + EPSS/KEV (cached, best-effort). Zero deps.
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import process from 'node:process';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MAP = JSON.parse(readFileSync(join(HERE, '..', 'data', 'cwe-owasp-map.json'), 'utf8')).map;
+
+export function cweInfo(cwe) {
+  const e = MAP[cwe];
+  return { owasp: e?.owasp ?? [], top25: e?.top25 ?? null, name: e?.name ?? null };
+}
+
+export function enrichFinding(f, { epssCache = {}, kevSet = new Set() } = {}) {
+  const info = cweInfo(f.cwe);
+  const scores = { ...(f.scores ?? {}) };
+  if (f.cve) {
+    const e = epssCache[f.cve];
+    if (e) { scores.epss = e.epss; scores.epss_percentile = e.percentile; }
+    scores.kev = kevSet.has(f.cve);
+  }
+  return { ...f, owasp: f.owasp?.length ? f.owasp : info.owasp, cwe_top25_rank: info.top25, scores };
+}
+
+// --- best-effort network + cache helpers (used only by the CLI) ---
+const DATA = process.env.CLAUDE_PLUGIN_DATA || join(process.env.HOME || '/tmp', '.claude/plugins/data/sec');
+const CACHE_DIR = join(DATA, 'cache');
+const KEV_CACHE = join(CACHE_DIR, 'kev.json');
+const EPSS_CACHE = join(CACHE_DIR, 'epss.json');
+
+async function loadKevSet() {
+  try {
+    const res = await fetch('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', { signal: AbortSignal.timeout(8000) });
+    const json = await res.json();
+    const cves = (json.vulnerabilities ?? []).map(v => v.cveID);
+    mkdirSync(CACHE_DIR, { recursive: true });
+    writeFileSync(KEV_CACHE, JSON.stringify({ fetchedAt: new Date().toISOString(), cves }));
+    return new Set(cves);
+  } catch {
+    if (existsSync(KEV_CACHE)) return new Set(JSON.parse(readFileSync(KEV_CACHE, 'utf8')).cves);
+    return new Set();
+  }
+}
+
+async function loadEpss(cves) {
+  let cache = existsSync(EPSS_CACHE) ? JSON.parse(readFileSync(EPSS_CACHE, 'utf8')) : {};
+  const missing = cves.filter(c => !cache[c]);
+  if (missing.length) {
+    try {
+      // FIRST EPSS API accepts comma-separated CVEs (batch).
+      const url = `https://api.first.org/data/v1/epss?cve=${missing.join(',')}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const json = await res.json();
+      for (const row of json.data ?? []) cache[row.cve] = { epss: Number(row.epss), percentile: Number(row.percentile) };
+      mkdirSync(CACHE_DIR, { recursive: true });
+      writeFileSync(EPSS_CACHE, JSON.stringify(cache));
+    } catch { /* offline: use whatever cache we have */ }
+  }
+  return cache;
+}
+
+async function cliEnrich(runDir) {
+  const file = join(runDir, 'findings.json');
+  if (!existsSync(file)) { process.stderr.write(`error: ${file} not found\n`); process.exit(1); }
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  const cves = [...new Set((data.findings ?? []).map(f => f.cve).filter(Boolean))];
+  const kevSet = await loadKevSet();
+  const epssCache = cves.length ? await loadEpss(cves) : {};
+  data.findings = (data.findings ?? []).map(f => enrichFinding(f, { epssCache, kevSet }));
+  writeFileSync(file, JSON.stringify(data, null, 2));
+  console.log(`enriched ${data.findings.length} findings (${cves.length} CVEs, KEV set ${kevSet.size})`);
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const [cmd, runDir] = process.argv.slice(2).filter(a => !a.startsWith('--'));
+  if (cmd === 'enrich' && runDir) cliEnrich(runDir);
+  else { console.error('usage: node enrich.mjs enrich <runDir>'); process.exit(1); }
+}
