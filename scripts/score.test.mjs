@@ -72,3 +72,17 @@ test('scoreFinding applies staleness to an nhi finding (stale outranks fresh)', 
   const stale = scoreFinding({ category: 'nhi', severity: 'high', scores: { exposure: 'internet' }, attackerControlled: true, nhi: { ageDays: 700, lastUsedDays: 200 } });
   assert.ok(stale.scores.priority > fresh.scores.priority);
 });
+
+test('app-sec finding with no explicit exposure/reachability is not buried (defaults applied)', () => {
+  // A traced, attacker-facing critical injection must NOT collapse to P3 just because the
+  // hunter omitted exposure/reachability. Regression for the "everything is P3" bug.
+  const out = scoreFinding({ category: 'injection', source: 'agent-injection', severity: 'critical', scores: {} });
+  assert.ok(out.scores.priority >= 5, `expected >=5 (P1+), got ${out.scores.priority}`);
+  assert.equal(out.scores.exposure, 'internet');
+  assert.equal(out.scores.reachability, 'reachable');
+});
+
+test('dependency (CVE) finding is NOT auto-defaulted to internet/reachable', () => {
+  const out = scoreFinding({ category: 'deps', cve: 'CVE-2020-1', severity: 'high', scores: { reachability: 'unknown' } });
+  assert.equal(out.scores.reachability, 'unknown'); // stays as set; EPSS/KEV govern deps
+});

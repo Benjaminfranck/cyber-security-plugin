@@ -53,10 +53,24 @@ export function stalenessMultiplier(nhi) {
   return Math.min(1.5, m);
 }
 
+// App-sec categories are attacker-facing by nature, and a code hunter only reports a finding it
+// traced from input to a reachable sink — so default their exposure/reachability accordingly.
+// (Dependency/CVE findings are NOT defaulted: their reachability is genuinely unknown and EPSS/KEV
+// drive their priority — that is where deliberate deprioritization belongs.)
+const APP_SEC = new Set(['injection', 'auth', 'exposure', 'crypto', 'secrets', 'dynamic', 'config', 'nhi', 'agent-identity']);
+
 export function scoreFinding(f) {
   const scores = { ...(f.scores ?? {}) };
-  // Carry severity/exposure/attackerControlled into the scoring input.
-  const input = { ...scores, severity: f.severity, exposure: scores.exposure, attackerControlled: f.attackerControlled ?? scores.attackerControlled };
+  const firstParty = !f.cve;
+  const appSec = APP_SEC.has(f.category);
+  // Sensible defaults only when the producer left these unset (CVE findings keep their own values).
+  const exposure = scores.exposure ?? (appSec ? 'internet' : undefined);
+  const reachability = scores.reachability ?? (firstParty && appSec ? 'reachable' : undefined);
+  const attackerControlled = f.attackerControlled ?? scores.attackerControlled ?? (appSec ? true : undefined);
+  // Persist the resolved exposure/reachability so the report reflects what was scored.
+  if (exposure != null) scores.exposure = exposure;
+  if (reachability != null) scores.reachability = reachability;
+  const input = { ...scores, severity: f.severity, exposure, reachability, attackerControlled };
   scores.priority = computePriority(input);
   scores.bucket = bucket(scores.priority);
   if ((f.category === 'nhi' || f.category === 'agent-identity') && f.nhi) {
