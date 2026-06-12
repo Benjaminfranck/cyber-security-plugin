@@ -1,0 +1,6 @@
+{
+  "projectName": "<NAME>",
+  "stack": { "languages": [], "packageManager": null, "frameworks": [], "iac": [], "hasDocker": false, "lockfiles": [] },
+  "scan": { "ignorePaths": ["node_modules", "dist", "build", ".next", "coverage", "vendor"], "defaultMode": "full" },
+  "authorization": null
+}
