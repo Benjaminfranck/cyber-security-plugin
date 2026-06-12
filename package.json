@@ -1,0 +1,10 @@
+{
+  "name": "sec-plugin",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test scripts/ fixtures/vuln-app/benchmark.test.mjs",
+    "validate": "claude plugin validate ."
+  }
+}

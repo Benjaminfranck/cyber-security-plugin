@@ -1,0 +1,8 @@
+{
+  "name": "sec",
+  "displayName": "Security Review Framework",
+  "version": "0.1.0",
+  "description": "Scanner-grounded security review: parallel static analysis + agent hunters, evidence-backed findings, verifier gate, CWE/OWASP/CVSS scoring, HTML report, and an NHI/agentic-identity extension.",
+  "author": { "name": "Benjamin Franck" },
+  "keywords": ["security", "sast", "appsec", "owasp", "nhi", "vulnerability"]
+}

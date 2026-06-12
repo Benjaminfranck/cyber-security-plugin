@@ -1,0 +1,7 @@
+{
+  "name": "sec-framework",
+  "owner": { "name": "Benjamin Franck" },
+  "plugins": [
+    { "name": "sec", "source": ".", "description": "Scanner-grounded security review framework for Claude Code." }
+  ]
+}
