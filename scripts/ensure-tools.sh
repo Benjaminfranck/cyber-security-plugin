@@ -16,6 +16,7 @@ GITLEAKS_V="8.30.1"
 OSV_V="2.0.2"
 TRIVY_V="0.70.0"
 TRUFFLEHOG_V="3.90.8"
+OPENGREP_V="1.22.0"
 
 log(){ echo "[ensure-tools] $*" >&2; }
 have(){ [ -x "$BIN/$1" ]; }
@@ -57,13 +58,17 @@ ensure_trufflehog(){
   curl -fsSL "$url" | tar -xz -C "$BIN" trufflehog 2>/dev/null && chmod +x "$BIN/trufflehog" || { log "trufflehog install FAILED"; return 1; }
 }
 
-# opengrep — official install.sh with a custom prefix (self-contained binary)
+# opengrep — direct single-binary release asset (more reliable than the piped install.sh)
 ensure_opengrep(){
   have opengrep && return 0
-  log "installing opengrep (latest pinned by installer)"
-  # The installer drops a binary under a known dir; we relocate it into $BIN.
-  curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | OPENGREP_INSTALL_DIR="$DATA/opengrep" bash >&2 2>/dev/null \
-    && ln -sf "$DATA/opengrep/bin/opengrep" "$BIN/opengrep" || { log "opengrep install FAILED (continuing)"; return 1; }
+  local os arch
+  case "$OS" in
+    darwin) os="osx"; [ "$ARCH_GO" = "arm64" ] && arch="arm64" || arch="x86";;
+    *)      os="manylinux"; [ "$ARCH_GO" = "arm64" ] && arch="aarch64" || arch="x86";;
+  esac
+  local url="https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_V}/opengrep_${os}_${arch}"
+  log "installing opengrep ${OPENGREP_V}"
+  curl -fsSL -o "$BIN/opengrep" "$url" && chmod +x "$BIN/opengrep" || { log "opengrep install FAILED (continuing)"; return 1; }
 }
 
 TOOLS=("$@"); [ ${#TOOLS[@]} -eq 0 ] && TOOLS=(opengrep gitleaks trufflehog osv trivy)
