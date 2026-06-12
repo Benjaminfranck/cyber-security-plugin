@@ -1,0 +1,71 @@
+// Priority scoring for the sec plugin. Zero dependencies.
+// Formula: docs/superpowers/specs/2026-06-12-sec-framework-design.md §3
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import process from 'node:process';
+
+const SEVERITY_CVSS = { critical: 9.0, high: 7.5, medium: 5.0, low: 3.0, info: 1.0 };
+const EPSS_FLOOR = 0.05;
+
+export function reachFactor(r) {
+  switch (r) {
+    case 'reachable': return 1.0;
+    case 'conditionally_reachable': return 0.6;
+    case 'unreachable': return 0.05;
+    default: return 0.4; // unknown
+  }
+}
+
+// First-party (no-CVE) exploitability: SSVC decision points rendered as a number.
+export function exploitabilityHeuristic({ exposure, attackerControlled } = {}) {
+  if (exposure === 'internet') return attackerControlled ? 0.9 : 0.6;
+  if (exposure === 'internal') return attackerControlled ? 0.4 : 0.3;
+  return 0.2; // local / unspecified
+}
+
+export function computePriority(s = {}) {
+  const cvss = typeof s.cvss === 'number' ? s.cvss : (SEVERITY_CVSS[s.severity] ?? 5.0);
+  const exploit = typeof s.epss === 'number'
+    ? Math.min(Math.max(s.epss, EPSS_FLOOR) * 2, 1)
+    : exploitabilityHeuristic(s);
+  let priority = (cvss / 10) * exploit * reachFactor(s.reachability) * 10;
+  if (s.kev) priority = Math.max(priority, 9.0);
+  if (s.reachability === 'unreachable' && !s.kev) priority = Math.min(priority, 2.0);
+  return Math.round(priority * 10) / 10;
+}
+
+export function bucket(p) {
+  if (p >= 8) return 'P0';
+  if (p >= 5) return 'P1';
+  if (p >= 2) return 'P2';
+  return 'P3';
+}
+
+export function scoreFinding(f) {
+  const scores = { ...(f.scores ?? {}) };
+  // Carry severity/exposure/attackerControlled into the scoring input.
+  const input = { ...scores, severity: f.severity, exposure: scores.exposure, attackerControlled: f.attackerControlled ?? scores.attackerControlled };
+  scores.priority = computePriority(input);
+  scores.bucket = bucket(scores.priority);
+  return { ...f, scores };
+}
+
+function cliScore(runDir) {
+  const file = join(runDir, 'findings.json');
+  if (!existsSync(file)) { process.stderr.write(`error: ${file} not found\n`); process.exit(1); }
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  data.findings = (data.findings ?? []).map(scoreFinding);
+  // Sort by priority desc for the report.
+  data.findings.sort((a, b) => (b.scores?.priority ?? 0) - (a.scores?.priority ?? 0));
+  writeFileSync(file, JSON.stringify(data, null, 2));
+  const counts = data.findings.reduce((m, f) => { const b = f.scores.bucket; m[b] = (m[b] ?? 0) + 1; return m; }, {});
+  console.log(`scored ${data.findings.length} findings: ${JSON.stringify(counts)}`);
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const [cmd, runDir] = process.argv.slice(2).filter(a => !a.startsWith('--'));
+  if (cmd === 'score' && runDir) cliScore(runDir);
+  else { console.error('usage: node score.mjs score <runDir>'); process.exit(1); }
+}
