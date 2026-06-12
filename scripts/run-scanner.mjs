@@ -8,8 +8,10 @@ import { parse as gitleaks } from './adapters/gitleaks.mjs';
 import { parse as trufflehog } from './adapters/trufflehog.mjs';
 import { parse as osv } from './adapters/osv.mjs';
 import { parse as trivy } from './adapters/trivy.mjs';
+import { parse as nuclei } from './adapters/nuclei.mjs';
+import { parse as testssl } from './adapters/testssl.mjs';
 
-const ADAPTERS = { opengrep, gitleaks, trufflehog, osv, trivy };
+const ADAPTERS = { opengrep, gitleaks, trufflehog, osv, trivy, nuclei, testssl };
 
 export function normalize(tool, raw, ctx) {
   const fn = ADAPTERS[tool];

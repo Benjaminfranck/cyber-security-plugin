@@ -4,6 +4,7 @@ import { parse as parseOpengrep } from './adapters/opengrep.mjs';
 import { parse as parseGitleaks } from './adapters/gitleaks.mjs';
 import { parse as parseOsv } from './adapters/osv.mjs';
 import { parse as parseTrivy } from './adapters/trivy.mjs';
+import { parse as parseNuclei } from './adapters/nuclei.mjs';
 
 const ctx = { runId: 'RUN-1' };
 
@@ -51,4 +52,16 @@ test('trivy adapter: IaC misconfig → config finding', () => {
   const fs = parseTrivy(JSON.stringify(sarif), { runId: 'RUN-1' });
   assert.equal(fs[0].category, 'config');
   assert.equal(fs[0].location.file, 'main.tf');
+});
+
+test('nuclei adapter: SARIF → dynamic finding with endpoint', () => {
+  const sarif = { runs: [{ tool: { driver: { name: 'nuclei', rules: [
+    { id: 'exposed-env', name: 'Exposed .env file', properties: { 'security-severity': '7.5', tags: ['external/cwe/cwe-200'] } }
+  ] } }, results: [{ ruleId: 'exposed-env', message: { text: 'http://app/.env exposed' }, level: 'error',
+    locations: [{ physicalLocation: { artifactLocation: { uri: 'http://app/.env' }, region: { startLine: 1 } } }] }] }] };
+  const fs = parseNuclei(JSON.stringify(sarif), { runId: 'RUN-1' });
+  assert.equal(fs[0].source, 'nuclei');
+  assert.equal(fs[0].category, 'dynamic');
+  assert.equal(fs[0].cwe, 'CWE-200');
+  assert.ok(fs[0].endpoint.url.includes('/.env'));
 });

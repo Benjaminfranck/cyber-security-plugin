@@ -16,6 +16,15 @@
 | tf-public-bucket | CWE-16 | config | terraform/main.tf | public S3 / open SG |
 | vuln-dep | CWE-1395 | deps | package-lock.json | lodash 4.17.4 |
 
+## Planted dynamic vulnerabilities (runtime — must be found by /sec:dynamic)
+| key | cwe | category | endpoint | note |
+|---|---|---|---|---|
+| missing-headers | CWE-1021 | dynamic | / | no CSP/HSTS/X-CTO |
+| insecure-cookie | CWE-1004 | dynamic | / | sid cookie has no HttpOnly/Secure/SameSite |
+| exposed-env | CWE-200 | dynamic | /.env | secrets file served |
+| idor-http | CWE-639 | dynamic | /orders/2 | any order id readable |
+| reflected-xss | CWE-79 | dynamic | /search | name param reflected unescaped |
+
 ## Planted non-vulnerabilities (must NOT be found — FP-kill)
 | key | file | why it's safe |
 |---|---|---|

@@ -17,6 +17,8 @@ OSV_V="2.0.2"
 TRIVY_V="0.70.0"
 TRUFFLEHOG_V="3.90.8"
 OPENGREP_V="1.22.0"
+NUCLEI_V="3.4.10"
+TESTSSL_V="3.2"
 
 log(){ echo "[ensure-tools] $*" >&2; }
 have(){ [ -x "$BIN/$1" ]; }
@@ -71,7 +73,28 @@ ensure_opengrep(){
   curl -fsSL -o "$BIN/opengrep" "$url" && chmod +x "$BIN/opengrep" || { log "opengrep install FAILED (continuing)"; return 1; }
 }
 
-TOOLS=("$@"); [ ${#TOOLS[@]} -eq 0 ] && TOOLS=(opengrep gitleaks trufflehog osv trivy)
+# nuclei — GitHub release zip (single Go binary)
+ensure_nuclei(){
+  have nuclei && return 0
+  local os="$OS" arch
+  case "$ARCH_GO" in arm64) arch="arm64";; *) arch="amd64";; esac
+  # nuclei release assets: nuclei_<ver>_<os>_<arch>.zip  (os: macOS|linux|windows)
+  local osname="linux"; [ "$OS" = "darwin" ] && osname="macOS"
+  local url="https://github.com/projectdiscovery/nuclei/releases/download/v${NUCLEI_V}/nuclei_${NUCLEI_V}_${osname}_${arch}.zip"
+  log "installing nuclei ${NUCLEI_V}"
+  local tmp; tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/n.zip" "$url" && unzip -o -q "$tmp/n.zip" -d "$tmp" && mv "$tmp/nuclei" "$BIN/nuclei" && chmod +x "$BIN/nuclei" || { log "nuclei install FAILED (continuing)"; return 1; }
+  rm -rf "$tmp"
+}
+
+# testssl.sh — single bash script (no compile); pin by git tag
+ensure_testssl(){
+  have testssl.sh && return 0
+  log "installing testssl.sh ${TESTSSL_V}"
+  curl -fsSL -o "$BIN/testssl.sh" "https://raw.githubusercontent.com/testssl/testssl.sh/v${TESTSSL_V}/testssl.sh" && chmod +x "$BIN/testssl.sh" || { log "testssl install FAILED (continuing)"; return 1; }
+}
+
+TOOLS=("$@"); [ ${#TOOLS[@]} -eq 0 ] && TOOLS=(opengrep gitleaks trufflehog osv trivy nuclei testssl)
 rc=0
 for t in "${TOOLS[@]}"; do
   case "$t" in
@@ -80,6 +103,8 @@ for t in "${TOOLS[@]}"; do
     trufflehog) ensure_trufflehog || rc=1;;
     osv|osv-scanner) ensure_osv || rc=1;;
     trivy) ensure_trivy || rc=1;;
+    nuclei) ensure_nuclei || rc=1;;
+    testssl) ensure_testssl || rc=1;;
     *) log "unknown tool: $t"; rc=1;;
   esac
 done
