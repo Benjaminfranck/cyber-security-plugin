@@ -4,7 +4,7 @@ import { findConsumers, buildRotationPlan } from './nhi-rotate.mjs';
 
 const files = {
   'src/app.js': 'const k = process.env.STRIPE_KEY;',
-  'config/prod.env': 'STRIPE_KEY=sk_live_abc',
+  'config/prod.env': 'STRIPE_KEY=EXAMPLE_PLACEHOLDER_VALUE',
   '.github/workflows/ci.yml': 'env:\n  STRIPE_KEY: ${{ secrets.STRIPE_KEY }}',
   'README.md': 'set STRIPE_KEY in your env',
   'src/other.js': 'const x = 1;'
