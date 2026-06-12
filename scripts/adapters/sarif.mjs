@@ -30,7 +30,10 @@ export function cweFromRule(rule = {}) {
   return null;
 }
 
-export function sarifToFindings(sarif, { source, category, runId, worker, defaultCwe = 'CWE-1395', cve = null } = {}) {
+// `enrich(finding, res, rule)` (optional) runs per result at construction time and returns the
+// finding to push. Use it to bind result-specific data (e.g. a masked secret) to the correct
+// result without positional array coupling between findings and `runs.flatMap(results)`.
+export function sarifToFindings(sarif, { source, category, runId, worker, defaultCwe = 'CWE-1395', cve = null, enrich } = {}) {
   const out = [];
   let n = 0;
   for (const run of sarif.runs ?? []) {
@@ -44,7 +47,7 @@ export function sarifToFindings(sarif, { source, category, runId, worker, defaul
       const snippet = loc.region?.snippet?.text ?? undefined;
       const fp = res.partialFingerprints ? Object.values(res.partialFingerprints).join(':') : `${res.ruleId}:${file}:${line}`;
       const id = `${runId}-${worker}-${String(++n).padStart(3, '0')}`;
-      out.push({
+      let finding = {
         id, source, category,
         cwe: cweFromRule(rule) ?? defaultCwe,
         cve: res.properties?.cve ?? cve ?? undefined,
@@ -57,7 +60,9 @@ export function sarifToFindings(sarif, { source, category, runId, worker, defaul
         scores: {},
         fingerprint: fp,
         fix: { recommendation: rule.help?.text ?? '' }
-      });
+      };
+      if (enrich) finding = enrich(finding, res, rule);
+      out.push(finding);
     }
   }
   return out;

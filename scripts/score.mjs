@@ -26,7 +26,7 @@ export function exploitabilityHeuristic({ exposure, attackerControlled } = {}) {
 
 export function computePriority(s = {}) {
   const cvss = typeof s.cvss === 'number' ? s.cvss : (SEVERITY_CVSS[s.severity] ?? 5.0);
-  const exploit = typeof s.epss === 'number'
+  const exploit = Number.isFinite(s.epss)
     ? Math.max(s.epss, EPSS_FLOOR)
     : exploitabilityHeuristic(s);
   let priority = (cvss / 10) * exploit * reachFactor(s.reachability) * 10;

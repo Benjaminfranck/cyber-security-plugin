@@ -7,12 +7,13 @@ export function maskSecret(s) {
 
 export function parse(raw, ctx = {}) {
   const sarif = JSON.parse(raw);
-  const base = sarifToFindings(sarif, { source: 'gitleaks', category: 'secrets', runId: ctx.runId, worker: 'gitleaks', defaultCwe: 'CWE-798' });
-  // Move the raw secret (from result.properties.secret) into a masked field; never persist it raw.
-  const results = (sarif.runs ?? []).flatMap(r => r.results ?? []);
-  return base.map((f, i) => {
-    const rawSecret = results[i]?.properties?.secret;
-    return { ...f, category: 'secrets', cwe: f.cwe ?? 'CWE-798',
-      evidence: { ...f.evidence, secretMasked: maskSecret(rawSecret), snippet: undefined } };
+  // Bind the masked secret to its own result at construction time (no positional coupling):
+  // the raw secret is read from `res.properties.secret`, masked, and the raw value is never persisted.
+  return sarifToFindings(sarif, {
+    source: 'gitleaks', category: 'secrets', runId: ctx.runId, worker: 'gitleaks', defaultCwe: 'CWE-798',
+    enrich: (f, res) => ({
+      ...f, category: 'secrets', cwe: f.cwe ?? 'CWE-798',
+      evidence: { ...f.evidence, secretMasked: maskSecret(res.properties?.secret), snippet: undefined }
+    })
   });
 }

@@ -29,17 +29,23 @@ const CACHE_DIR = join(DATA, 'cache');
 const KEV_CACHE = join(CACHE_DIR, 'kev.json');
 const EPSS_CACHE = join(CACHE_DIR, 'epss.json');
 
+function cachedKevSet() {
+  return existsSync(KEV_CACHE) ? new Set(JSON.parse(readFileSync(KEV_CACHE, 'utf8')).cves) : new Set();
+}
+
 async function loadKevSet() {
   try {
     const res = await fetch('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', { signal: AbortSignal.timeout(8000) });
+    // A non-2xx or unexpected-shape 200 must NOT clobber a good cache — fall through to it.
+    if (!res.ok) return cachedKevSet();
     const json = await res.json();
-    const cves = (json.vulnerabilities ?? []).map(v => v.cveID);
+    if (!Array.isArray(json.vulnerabilities) || json.vulnerabilities.length === 0) return cachedKevSet();
+    const cves = json.vulnerabilities.map(v => v.cveID).filter(Boolean);
     mkdirSync(CACHE_DIR, { recursive: true });
     writeFileSync(KEV_CACHE, JSON.stringify({ fetchedAt: new Date().toISOString(), cves }));
     return new Set(cves);
   } catch {
-    if (existsSync(KEV_CACHE)) return new Set(JSON.parse(readFileSync(KEV_CACHE, 'utf8')).cves);
-    return new Set();
+    return cachedKevSet();
   }
 }
 
@@ -51,8 +57,13 @@ async function loadEpss(cves) {
       // FIRST EPSS API accepts comma-separated CVEs (batch).
       const url = `https://api.first.org/data/v1/epss?cve=${missing.join(',')}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return cache;
       const json = await res.json();
-      for (const row of json.data ?? []) cache[row.cve] = { epss: Number(row.epss), percentile: Number(row.percentile) };
+      if (!Array.isArray(json.data)) return cache;
+      for (const row of json.data) {
+        const epss = Number(row.epss), percentile = Number(row.percentile);
+        if (Number.isFinite(epss)) cache[row.cve] = { epss, percentile: Number.isFinite(percentile) ? percentile : null };
+      }
       mkdirSync(CACHE_DIR, { recursive: true });
       writeFileSync(EPSS_CACHE, JSON.stringify(cache));
     } catch { /* offline: use whatever cache we have */ }
