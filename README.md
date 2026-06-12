@@ -81,8 +81,6 @@ claude --plugin-dir .    # load the plugin into Claude Code, then run /sec:init 
 | **[docs/GUIDE.md](docs/GUIDE.md)** | The educational deep-dive: each vulnerability class taught with real code, the verifier gate, the prioritization math, the scanners, the defensive guardrails |
 | **[docs/VALIDATION.md](docs/VALIDATION.md)** | Honest evaluation on real code — what it found, what it got wrong, the FP numbers, the roadmap they imply |
 | **[SECURITY.md](SECURITY.md)** | Defensive posture, authorization model, and the test-fixture/example-credential note |
-| **[docs/superpowers/specs/](docs/superpowers/specs/)** | The full design spec (research foundations, architecture, findings schema, scoring) |
-| **[docs/superpowers/plans/](docs/superpowers/plans/)** | The four phase-by-phase implementation plans (TDD, task-by-task) |
 
 ## How it was built
 
@@ -95,7 +93,7 @@ Four phases, each spec → plan → test-driven implementation → review → me
 
 ## Scope & honesty
 
-- **It is not** a replacement for GitHub Advanced Security / Snyk / Wiz (no call-graph reachability, proprietary vuln DBs, dashboards, or continuous monitoring), nor a competitor to enterprise NHI platforms like enterprise NHI platforms — it's a developer-side, code-first complement.
+- **It is not** a replacement for GitHub Advanced Security / Snyk / Wiz (no call-graph reachability, proprietary vuln DBs, dashboards, or continuous monitoring), nor a competitor to enterprise Non-Human-Identity platforms — it's a developer-side, code-first complement.
 - **Its real value** over running the underlying scanners yourself: the LLM triage/verification, the authorization/logic-flaw hunting that pattern tools miss, the unified prioritized report, and the interactive fix loop.
 - The wrapped scanners (Opengrep, gitleaks, TruffleHog, OSV-Scanner, Trivy, nuclei, testssl.sh) are downloaded at runtime, not redistributed; each keeps its own license.
 

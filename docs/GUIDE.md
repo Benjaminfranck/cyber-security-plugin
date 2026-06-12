@@ -486,7 +486,7 @@ OSV-Scanner over all lockfiles + Trivy cross-check → reachability heuristic (g
 
 ## 10. The NHI / agentic-identity extension (Phase 4, coming)
 
-A forward-looking addition that extends the framework beyond classic AppSec into **Non-Human Identity security** — the domain enterprise NHI platforms pioneered.
+A forward-looking addition that extends the framework beyond classic AppSec into **Non-Human Identity (NHI) security** — the fast-growing category focused on machine identities, secrets, and AI-agent credentials.
 
 **What NHI is.** A Non-Human Identity is a digital identity assigned to a machine, app, service, script, or automated workflow: IAM roles, service accounts, service principals, access keys, API keys, PATs, OAuth apps, GitHub Apps, certificates, SSH keys, KMS keys, K8s service accounts — and, first-class in 2026, **AI agents themselves.** NHIs outnumber human identities **20–50:1**, can't use MFA, and typically carry long-lived credentials, excessive permissions, and no clear owner. They're the soft underbelly of modern cloud.
 
@@ -494,7 +494,7 @@ A forward-looking addition that extends the framework beyond classic AppSec into
 
 **Three commands** are planned:
 
-- **`/sec:nhi [--cloud]`** — static NHI inventory + posture from code/IaC/CI (long-lived creds where federation exists, over-permission by diffing declared IAM against the SDK calls the code actually makes, secret sprawl, NHI reuse, env-isolation), with **ownership attribution** inferred from git blame / CODEOWNERS — enterprise NHI tooling's canonical unsolved problem, approximated from repo data. `--cloud` adds an *opt-in, read-only* live sweep (stale/idle/orphaned/over-privileged identities) using inherited CLI sessions, read/list/describe verbs only.
+- **`/sec:nhi [--cloud]`** — static NHI inventory + posture from code/IaC/CI (long-lived creds where federation exists, over-permission by diffing declared IAM against the SDK calls the code actually makes, secret sprawl, NHI reuse, env-isolation), with **ownership attribution** inferred from git blame / CODEOWNERS — the canonical "who owns this identity?" problem, approximated from repo data. `--cloud` adds an *opt-in, read-only* live sweep (stale/idle/orphaned/over-privileged identities) using inherited CLI sessions, read/list/describe verbs only.
 - **`/sec:agents`** — AI-agent & MCP identity posture: audits `.mcp.json`, tool manifests, agent-framework and `.claude`/copilot configs for standing credentials, unscoped tool access, and destructive tools wired with no human-in-the-loop.
 - **`/sec:rotate <secret>`** — read-only rotation-safety analyzer: builds the consumer graph for a secret, ranks blast radius, and emits a staged zero-downtime rotation plan. It *plans*; it never rotates (destructive, provider-specific → handoff).
 
@@ -517,4 +517,4 @@ That's the whole philosophy in one line: **high recall from scanners and hunters
 
 ---
 
-*Grounded in: `docs/superpowers/specs/2026-06-12-sec-framework-design.md`, `docs/superpowers/plans/2026-06-12-sec-phase-1.md`, the `sec-core`/`scan`/`secrets`/`deps`/`init` skills, the five hunters + verifier agents, `scripts/findings.mjs` · `score.mjs` · `enrich.mjs`, `data/exclusions.md` · `cwe-owasp-map.json`, and the `fixtures/vuln-app` ground truth.*
+*Grounded in: the `sec-core`/`scan`/`secrets`/`deps`/`init` skills, the five hunters + verifier agents, `scripts/findings.mjs` · `score.mjs` · `enrich.mjs`, `data/exclusions.md` · `cwe-owasp-map.json`, and the `fixtures/vuln-app` ground truth.*

@@ -3,3 +3,6 @@ security/runs/
 .playwright-cli/
 *.log
 .DS_Store
+
+# internal planning docs (specs/plans) — not part of the public showcase
+docs/superpowers/
