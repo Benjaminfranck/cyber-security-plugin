@@ -30,3 +30,11 @@ resource "aws_security_group" "allow_ssh" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 }
+
+# PLANTED NHI VULN: over-privileged IAM policy (NHI5)
+resource "aws_iam_policy" "admin_all" {
+  name   = "svc-admin-all"
+  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "*", Resource = "*" }] })
+}
+# PLANTED NHI VULN: long-lived static access key (NHI7) — prefer workload-identity federation
+resource "aws_iam_access_key" "svc_key" { user = "svc-deployer" }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cweInfo, enrichFinding } from './enrich.mjs';
+import { cweToNhi } from './enrich.mjs';
 
 test('cweInfo returns owasp + top25 for a known CWE', () => {
   const info = cweInfo('CWE-89');
@@ -32,4 +33,18 @@ test('enrichFinding leaves epss/kev null for first-party finding (no cve)', () =
   const out = enrichFinding(f, { epssCache: {}, kevSet: new Set() });
   assert.equal(out.scores.epss ?? null, null);
   assert.equal(out.scores.kev ?? false, false);
+});
+
+test('cweToNhi maps hardcoded-credentials CWE to NHI2 (Secret Leakage)', () => {
+  assert.deepEqual(cweToNhi('CWE-798'), ['NHI2']);
+});
+
+test('cweToNhi returns [] for an unmapped CWE', () => {
+  assert.deepEqual(cweToNhi('CWE-79'), []);
+});
+
+test('enrichFinding adds NHI owasp codes for an nhi-category finding', () => {
+  const f = { cwe: 'CWE-798', category: 'nhi', scores: {} };
+  const out = enrichFinding(f, { epssCache: {}, kevSet: new Set() });
+  assert.ok(out.owasp.includes('NHI2'));
 });

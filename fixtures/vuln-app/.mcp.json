@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ops": {
+      "command": "node",
+      "args": ["ops-server.js"],
+      "env": { "ADMIN_API_TOKEN": "tok_live_standing_credential_never_rotated" },
+      "autoApprove": ["delete_resource", "run_shell"]
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reachFactor, exploitabilityHeuristic, computePriority, bucket, scoreFinding } from './score.mjs';
+import { stalenessMultiplier } from './score.mjs';
 
 test('reachFactor maps reachability to weights', () => {
   assert.equal(reachFactor('reachable'), 1.0);
@@ -51,4 +52,23 @@ test('scoreFinding writes scores.priority and scores.bucket', () => {
   const out = scoreFinding(f);
   assert.ok(typeof out.scores.priority === 'number');
   assert.ok(['P0','P1','P2','P3'].includes(out.scores.bucket));
+});
+
+test('stalenessMultiplier: fresh identity = 1.0', () => {
+  assert.equal(stalenessMultiplier({ ageDays: 5, lastUsedDays: 1 }), 1.0);
+});
+
+test('stalenessMultiplier: very old/idle = 1.5 (capped)', () => {
+  assert.equal(stalenessMultiplier({ ageDays: 800, lastUsedDays: 400 }), 1.5);
+});
+
+test('stalenessMultiplier: no nhi data = 1.0', () => {
+  assert.equal(stalenessMultiplier(undefined), 1.0);
+  assert.equal(stalenessMultiplier({}), 1.0);
+});
+
+test('scoreFinding applies staleness to an nhi finding (stale outranks fresh)', () => {
+  const fresh = scoreFinding({ category: 'nhi', severity: 'high', scores: { exposure: 'internet' }, attackerControlled: true, nhi: { ageDays: 1, lastUsedDays: 1 } });
+  const stale = scoreFinding({ category: 'nhi', severity: 'high', scores: { exposure: 'internet' }, attackerControlled: true, nhi: { ageDays: 700, lastUsedDays: 200 } });
+  assert.ok(stale.scores.priority > fresh.scores.priority);
 });
