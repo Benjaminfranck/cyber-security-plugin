@@ -1,5 +1,6 @@
 {
   "name": "sec-framework",
+  "description": "Scanner-grounded security review for Claude Code: parallel static analysis, evidence-backed findings, CWE/OWASP/CVSS scoring, and an NHI/agentic-identity extension.",
   "owner": { "name": "Benjamin Franck" },
   "plugins": [
     { "name": "sec", "source": ".", "description": "Scanner-grounded security review framework for Claude Code." }
