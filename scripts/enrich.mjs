@@ -6,6 +6,11 @@ import process from 'node:process';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MAP = JSON.parse(readFileSync(join(HERE, '..', 'data', 'cwe-owasp-map.json'), 'utf8')).map;
+const NHI_MAP = JSON.parse(readFileSync(join(HERE, '..', 'data', 'owasp-nhi-map.json'), 'utf8')).map;
+
+export function cweToNhi(cwe) {
+  return NHI_MAP[cwe] ?? [];
+}
 
 export function cweInfo(cwe) {
   const e = MAP[cwe];
@@ -20,7 +25,11 @@ export function enrichFinding(f, { epssCache = {}, kevSet = new Set() } = {}) {
     if (e) { scores.epss = e.epss; scores.epss_percentile = e.percentile; }
     scores.kev = kevSet.has(f.cve);
   }
-  return { ...f, owasp: f.owasp?.length ? f.owasp : info.owasp, cwe_top25_rank: info.top25, scores };
+  const baseOwasp = f.owasp?.length ? f.owasp : info.owasp;
+  const owasp = (f.category === 'nhi' || f.category === 'agent-identity')
+    ? [...new Set([...baseOwasp, ...cweToNhi(f.cwe)])]
+    : baseOwasp;
+  return { ...f, owasp, cwe_top25_rank: info.top25, scores };
 }
 
 // --- best-effort network + cache helpers (used only by the CLI) ---
