@@ -34,6 +34,26 @@ function findingCard(f) {
   </div>`;
 }
 
+const NHI_CODES = ['NHI1','NHI2','NHI3','NHI4','NHI5','NHI6','NHI7','NHI8','NHI9','NHI10'];
+export function nhiScorecard(findings) {
+  const card = Object.fromEntries(NHI_CODES.map(c => [c, { count: 0, worst: null }]));
+  for (const f of findings ?? []) {
+    for (const code of f.owasp ?? []) {
+      if (!card[code]) continue;
+      card[code].count++;
+      if (card[code].worst == null || SEV_ORDER.indexOf(f.severity) < SEV_ORDER.indexOf(card[code].worst)) card[code].worst = f.severity;
+    }
+  }
+  return card;
+}
+function nhiScorecardHtml(findings) {
+  const hasNhi = findings.some(f => f.category === 'nhi' || f.category === 'agent-identity');
+  if (!hasNhi) return '';
+  const card = nhiScorecard(findings);
+  const rows = NHI_CODES.map(c => `<tr><td>${c}</td><td>${card[c].count}</td><td>${esc(card[c].worst ?? '—')}</td></tr>`).join('');
+  return `<h2>OWASP NHI Top 10 scorecard</h2><table class="card"><tr><th>Category</th><th>Findings</th><th>Worst</th></tr>${rows}</table>`;
+}
+
 export function renderHtml({ findings, meta }) {
   const byBucket = BUCKETS.map(b => ({ b, items: findings.filter(f => (f.scores?.bucket ?? 'P3') === b) }));
   const counts = SEV_ORDER.map(s => `${findings.filter(f => f.severity === s).length} ${s}`).join(' · ');
@@ -53,7 +73,7 @@ export function renderHtml({ findings, meta }) {
 </style></head><body>
 <h1>Security review</h1>
 <p class="sub">${esc(meta.target ?? '')} · run ${esc(meta.runId)} · ${findings.length} findings · ${esc(counts)}</p>
-${sections || '<p>No findings above the confidence gate. 🎉</p>'}
+${nhiScorecardHtml(findings)}${sections || '<p>No findings above the confidence gate. 🎉</p>'}
 </body></html>`;
 }
 

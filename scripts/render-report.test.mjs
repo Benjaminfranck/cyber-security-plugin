@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { renderHtml, findingsToSarif } from './render-report.mjs';
+import { nhiScorecard } from './render-report.mjs';
 
 const findings = [
   { id: 'RUN-1-opengrep-001', source: 'opengrep', category: 'injection', cwe: 'CWE-89',
@@ -48,4 +49,23 @@ test('CLI writes report.html and report.sarif', async () => {
   execFileSync('node', [script, dir]);
   assert.ok(existsSync(join(dir, 'report.html')));
   assert.ok(existsSync(join(dir, 'report.sarif')));
+});
+
+test('nhiScorecard tallies findings by NHI code', () => {
+  const findings = [
+    { category: 'nhi', owasp: ['NHI2'], severity: 'high' },
+    { category: 'nhi', owasp: ['NHI5'], severity: 'critical' },
+    { category: 'nhi', owasp: ['NHI5'], severity: 'medium' },
+    { category: 'injection', owasp: ['A05:2025'], severity: 'high' }
+  ];
+  const card = nhiScorecard(findings);
+  assert.equal(card.NHI5.count, 2);
+  assert.equal(card.NHI5.worst, 'critical');
+  assert.equal(card.NHI2.count, 1);
+  assert.equal(card.NHI1.count, 0); // no findings → present but zero
+});
+
+test('renderHtml includes the NHI scorecard when nhi findings exist', () => {
+  const html = renderHtml({ findings: [{ id: 'x', category: 'nhi', owasp: ['NHI2'], cwe: 'CWE-798', severity: 'high', title: 'Secret leak', location: { file: 'a', line: 1 }, evidence: { snippet: 's' }, scores: { bucket: 'P1' } }], meta: { runId: 'R', target: 't' } });
+  assert.ok(/NHI Top 10|NHI2/.test(html));
 });
