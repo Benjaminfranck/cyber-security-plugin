@@ -18,8 +18,9 @@ test('exploitabilityHeuristic: internal is lower', () => {
   assert.ok(exploitabilityHeuristic({ exposure: 'internal' }) <= 0.4);
 });
 
-test('computePriority: CVE-backed high CVSS + high EPSS + reachable is P0-ish', () => {
-  const p = computePriority({ cvss: 9.0, epss: 0.5, reachability: 'reachable' });
+test('computePriority: CVE-backed high CVSS + very high EPSS + reachable is P0-ish', () => {
+  // EPSS 0.9 = near-certain exploitation (top ~1% of CVEs); only this tier reaches P0 without KEV.
+  const p = computePriority({ cvss: 9.0, epss: 0.9, reachability: 'reachable' });
   assert.ok(p >= 8, `expected >=8, got ${p}`);
 });
 
