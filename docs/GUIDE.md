@@ -484,15 +484,15 @@ OSV-Scanner over all lockfiles + Trivy cross-check → reachability heuristic (g
 
 ---
 
-## 10. The NHI / agentic-identity extension (Phase 4, coming)
+## 10. The NHI / agentic-identity extension (Phase 4 — shipped)
 
-A forward-looking addition that extends the framework beyond classic AppSec into **Non-Human Identity (NHI) security** — the fast-growing category focused on machine identities, secrets, and AI-agent credentials.
+Phase 4 extends the framework beyond classic AppSec into **Non-Human Identity (NHI) security** — the fast-growing category focused on machine identities, secrets, and AI-agent credentials. **It is built and part of the plugin today** (`/sec:nhi`, `/sec:agents`, `/sec:rotate`, with the `nhi-hunter` / `agent-identity-hunter` / `cloud-nhi-prober` agents and the `nhi-inventory` / `nhi-rotate` / `cloud-nhi` scripts) and has been exercised against a real production codebase — see `docs/VALIDATION.md` §5.
 
 **What NHI is.** A Non-Human Identity is a digital identity assigned to a machine, app, service, script, or automated workflow: IAM roles, service accounts, service principals, access keys, API keys, PATs, OAuth apps, GitHub Apps, certificates, SSH keys, KMS keys, K8s service accounts — and, first-class in 2026, **AI agents themselves.** NHIs outnumber human identities **20–50:1**, can't use MFA, and typically carry long-lived credentials, excessive permissions, and no clear owner. They're the soft underbelly of modern cloud.
 
-**The taxonomy** is the **OWASP Non-Human Identities Top 10 (2025)**: NHI1 Improper Offboarding · NHI2 Secret Leakage · NHI3 Vulnerable Third-Party NHI · NHI4 Insecure Authentication · NHI5 Overprivileged NHI · NHI6 Insecure Cloud Deployment Config · NHI7 Long-Lived Secrets · NHI8 Environment Isolation failures · NHI9 NHI Reuse · NHI10 Human Use of NHI. The report will render a per-category scorecard.
+**The taxonomy** is the **OWASP Non-Human Identities Top 10 (2025)**: NHI1 Improper Offboarding · NHI2 Secret Leakage · NHI3 Vulnerable Third-Party NHI · NHI4 Insecure Authentication · NHI5 Overprivileged NHI · NHI6 Insecure Cloud Deployment Config · NHI7 Long-Lived Secrets · NHI8 Environment Isolation failures · NHI9 NHI Reuse · NHI10 Human Use of NHI. The report renders a per-category scorecard.
 
-**Three commands** are planned:
+**Three commands:**
 
 - **`/sec:nhi [--cloud]`** — static NHI inventory + posture from code/IaC/CI (long-lived creds where federation exists, over-permission by diffing declared IAM against the SDK calls the code actually makes, secret sprawl, NHI reuse, env-isolation), with **ownership attribution** inferred from git blame / CODEOWNERS — the canonical "who owns this identity?" problem, approximated from repo data. `--cloud` adds an *opt-in, read-only* live sweep (stale/idle/orphaned/over-privileged identities) using inherited CLI sessions, read/list/describe verbs only.
 - **`/sec:agents`** — AI-agent & MCP identity posture: audits `.mcp.json`, tool manifests, agent-framework and `.claude`/copilot configs for standing credentials, unscoped tool access, and destructive tools wired with no human-in-the-loop.
